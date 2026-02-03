@@ -5,7 +5,7 @@ let rootPath = path.normalize(path.join(__dirname, '/../'))
 module.exports = {
   development: {
     rootPath: rootPath,
-    db: 'mongodb://localhost:27017/flowers-store-db',
+    db: process.env.DB_CONNECTION || 'mongodb://localhost:27017/flowers-store-db',
     port: 5000
   },
   staging: {
