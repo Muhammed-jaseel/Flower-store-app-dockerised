@@ -1,101 +1,57 @@
-# react-app-flower-store
+# Flower Store Application
 
-# This project was bootstrapped with Create React App.
+This project is a React-based flower store application with a Node.js backend and a MongoDB database, fully containerized using Docker.
 
-The client side is a single page app, dynamically updating with React, using JSX, React JS and Bootstrap. The server is built on Express JS and it is using Mongo Db for storing the data. Redux is used as a state management library. The application consists of users, products and orders. Each user can register, login and logout. Users can also view each products details and make orders. Admins can add, edit and delete  entries and approve orders.
+## Project Structure and Docker Architecture
 
-## Functionality
+The project mimics a typical full-stack architecture where the frontend and backend are tightly integrated for deployment while maintaining separation during development.
 
+### 1. Dockerfile (Multi-Stage Build)
 
-User Login:
- - login in the application via email and password
+The `Dockerfile` uses a **multi-stage build** process to optimize the final image size and security.
 
-User Registe:
- - register a new user via email, username and password
+*   **Stage 1: `client-build`**
+    *   Uses `node:14-alpine` to install dependencies and build the React frontend (`flowers-store`).
+    *   Generates static assets (HTML, CSS, JS) in the `build` directory.
+*   **Stage 2: Final Image**
+    *   Uses `node:16-alpine` for the runtime environment.
+    *   Sets up the Node.js backend (`Server`).
+    *   **Crucial Step**: Copies the built React assets from Stage 1 into the server's `public` directory.
+    *   Exposes port `5000` and starts the Node.js server.
 
-User Logout:
- - Logouts from the application
+This approach means you only deploy a single container that serves both the API and the frontend static files.
 
-## Not Register user can:
-- see the store
-- register
+### 2. Docker Compose (`docker-compose.yml`)
 
-## An register user can:
-- order
-- see product details
-- like/unlike products
-- see "my orders"
-- write reviews
+Docker Compose orchestrates the application and its database dependency.
 
-## An admin user can:
-- approve orders
-- create new offer
-- edin product
-- delete product
+*   **Services**:
+    *   **`app`**: The main application container built from the `Dockerfile`.
+        *   **Ports**: Maps host port `5000` to container port `5000`.
+        *   **Environment**: Sets `DB_CONNECTION` to connect to the `mongo` service and `NODE_ENV` to `development`.
+        *   **Depends_on**: Ensures `mongo` starts before the app.
+    *   **`mongo`**: A standard MongoDB container (`mongo:4.4`).
+        *   **Volumes**: Uses a named volume `mongo-data` to persist database records locally. This ensures data survives even if you remove the containers.
 
+## How to Run
 
-## Home:
-- List of products
+1.  **Prerequisites**: Ensure you have Docker and Docker Compose installed.
+2.  **Build and Run**:
+    Execute the following command in the project root:
 
-## Details:
- - product details. Add review . Each user can like/unlike the product
+    ```bash
+    docker-compose up --build
+    ```
 
-## Cart:
- - Users add product to the card
- - Users select quantity of the chosen product
- - Users have option to remove product from the cart or refresh the quantity to one
- - Users have option to checkout or to continue shopping
+    *   `--build`: Forces a rebuild of the image (useful if you changed code).
+    *   Remove it (`docker-compose up`) for subsequent runs to use the cached image.
 
-## My orders:
- - List users orders
- - Navigate to order details
+3.  **Access the Application**:
+    Open your browser and navigate to:
+    [http://localhost:5000](http://localhost:5000)
 
-## Order Details:
- - Shows full order details
- 
- Product add:
- - Admin route only
- - Create a new  entry and save it to the database
+## Technical Highlights
 
- Prooduct edit:
- - Admin route only
- - Edit an existing  entry and save it to the database
-
- Product delete:
- - Admin route only
- - Remove an entry from the database
- 
- Pending orders
--  Admin route only
--  View all pending orders
--  Navigate to order details
--  Approve order
-
-## Available Scripts
-
-In the project directory, you can run:
-
-### `npm start`
-
-Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-The page will reload if you make edits.<br>
-You will also see any lint errors in the console.
-
-### `npm test`
-
-Launches the test runner in the interactive watch mode.<br>
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.<br>
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
+*   **Single Port Deployment**: The Node.js server handles both API requests and serving the React frontend, simplifying deployment.
+*   **Data Persistence**: The `mongo-data` volume ensures that your flower data remains safe between restarts.
+*   **Internal Networking**: The app connects to the database using the hostname `mongo` (defined in `docker-compose.yml`), so you don't need to manage IP addresses.
